@@ -163,13 +163,9 @@ func (o *PodOptions) Complete(clientGetter clientgetter.ClientGetter) error {
 	if err != nil {
 		return err
 	}
-	var found bool
-	o.ForGVK, o.ForName, found, err = decodeResourceTypeName(mapper, o.UserSpecifiedForObject)
+	o.ForGVK, o.ForName, err = decodeForObject(mapper, o.UserSpecifiedForObject)
 	if err != nil {
 		return err
-	}
-	if !found {
-		return fmt.Errorf("invalid value '%s' used in --for flag; value must be in the format TYPE[.API-GROUP]/NAME", o.UserSpecifiedForObject)
 	}
 
 	infos, err := o.getForObjectInfos(clientGetter)

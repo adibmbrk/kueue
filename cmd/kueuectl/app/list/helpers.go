@@ -84,6 +84,19 @@ func addForObjectFlagVar(cmd *cobra.Command, p *string) {
 		"Filter only those pertaining to the specified resource.")
 }
 
+// decodeForObject decodes the value of the --for flag, which must be in the
+// TYPE[.API-GROUP]/NAME format, and returns the resolved kind and the name.
+func decodeForObject(mapper apimeta.RESTMapper, value string) (schema.GroupVersionKind, string, error) {
+	gvk, name, found, err := decodeResourceTypeName(mapper, value)
+	if err != nil {
+		return schema.GroupVersionKind{}, "", err
+	}
+	if !found {
+		return schema.GroupVersionKind{}, "", fmt.Errorf("invalid value '%s' used in --for flag; value must be in the format TYPE[.API-GROUP]/NAME", value)
+	}
+	return gvk, name, nil
+}
+
 // decodeResourceTypeName handles type/name resource formats and returns a resource tuple
 // (empty or not), whether it successfully found one, and an error.
 // Returns found=false when either the resource type or name is empty.

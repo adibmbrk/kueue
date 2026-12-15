@@ -104,3 +104,59 @@ func TestDecodeResourceTypeName(t *testing.T) {
 		})
 	}
 }
+
+func TestDecodeForObject(t *testing.T) {
+	testGVK := schema.GroupVersionKind{Group: "batch", Version: "v1", Kind: "Job"}
+	mapper := apimeta.NewDefaultRESTMapper([]schema.GroupVersion{})
+	mapper.Add(testGVK, apimeta.RESTScopeNamespace)
+
+	testCases := map[string]struct {
+		input    string
+		wantGVK  schema.GroupVersionKind
+		wantName string
+		wantErr  string
+	}{
+		"valid resource/name": {
+			input:    "job/my-job",
+			wantGVK:  testGVK,
+			wantName: "my-job",
+		},
+		"missing slash": {
+			input:   "job",
+			wantErr: "invalid value 'job' used in --for flag; value must be in the format TYPE[.API-GROUP]/NAME",
+		},
+		"empty string": {
+			input:   "",
+			wantErr: "invalid value '' used in --for flag; value must be in the format TYPE[.API-GROUP]/NAME",
+		},
+		"multiple slashes": {
+			input:   "job/my-job/extra",
+			wantErr: "arguments in resource/name form may not have more than one slash",
+		},
+		"unknown resource": {
+			input:   "unknown/my-job",
+			wantErr: "no matches for /, Resource=unknown",
+		},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			gotGVK, gotName, gotErr := decodeForObject(mapper, tc.input)
+
+			var gotErrStr string
+			if gotErr != nil {
+				gotErrStr = gotErr.Error()
+			}
+
+			if diff := cmp.Diff(tc.wantErr, gotErrStr); diff != "" {
+				t.Errorf("Unexpected error (-want/+got):\n%s", diff)
+			}
+			if diff := cmp.Diff(tc.wantGVK, gotGVK); diff != "" {
+				t.Errorf("Unexpected GVK (-want/+got):\n%s", diff)
+			}
+			if diff := cmp.Diff(tc.wantName, gotName); diff != "" {
+				t.Errorf("Unexpected name (-want/+got):\n%s", diff)
+			}
+		})
+	}
+}

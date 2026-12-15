@@ -193,13 +193,9 @@ func (o *WorkloadOptions) Complete(clientGetter clientgetter.ClientGetter, cmd *
 		if err != nil {
 			return err
 		}
-		var found bool
-		o.forGVK, o.forName, found, err = decodeResourceTypeName(mapper, o.UserSpecifiedForObject)
+		o.forGVK, o.forName, err = decodeForObject(mapper, o.UserSpecifiedForObject)
 		if err != nil {
 			return err
-		}
-		if !found {
-			return fmt.Errorf("invalid value '%s' used in --for flag; value must be in the format TYPE[.API-GROUP]/NAME", o.UserSpecifiedForObject)
 		}
 
 		r := clientGetter.NewResourceBuilder().
